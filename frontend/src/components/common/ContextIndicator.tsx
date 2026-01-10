@@ -44,73 +44,74 @@ export function ContextIndicator({
   }
 
   return (
-    <div className={cn('flex-shrink-0 flex items-center justify-between gap-2 py-2 px-3 border-t bg-muted/30', className)}>
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-muted-foreground">Context:</span>
+    <div></div>
+    // <div className={cn('flex-shrink-0 flex items-center justify-between gap-2 py-2 px-3 border-t bg-muted/30', className)}>
+    //   <div className="flex items-center gap-2">
+    //     <span className="text-xs font-medium text-muted-foreground">Context:</span>
 
-        <div className="flex items-center gap-1.5">
-          {sourcesInsights > 0 && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge variant="outline" className="text-xs flex items-center gap-1 px-1.5 py-0.5 text-amber-600 border-amber-600/50 cursor-default">
-                  <Lightbulb className="h-3 w-3" />
-                  <span>{sourcesInsights}</span>
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Insights for {sourcesInsights} source{sourcesInsights !== 1 ? 's' : ''}</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
+    //     <div className="flex items-center gap-1.5">
+    //       {sourcesInsights > 0 && (
+    //         <Tooltip>
+    //           <TooltipTrigger asChild>
+    //             <Badge variant="outline" className="text-xs flex items-center gap-1 px-1.5 py-0.5 text-amber-600 border-amber-600/50 cursor-default">
+    //               <Lightbulb className="h-3 w-3" />
+    //               <span>{sourcesInsights}</span>
+    //             </Badge>
+    //           </TooltipTrigger>
+    //           <TooltipContent>
+    //             <p>Insights for {sourcesInsights} source{sourcesInsights !== 1 ? 's' : ''}</p>
+    //           </TooltipContent>
+    //         </Tooltip>
+    //       )}
 
-          {sourcesFull > 0 && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge variant="outline" className="text-xs flex items-center gap-1 px-1.5 py-0.5 text-primary border-primary/50 cursor-default">
-                  <FileText className="h-3 w-3" />
-                  <span>{sourcesFull}</span>
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{sourcesFull} full source{sourcesFull !== 1 ? 's' : ''}</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </div>
+    //       {sourcesFull > 0 && (
+    //         <Tooltip>
+    //           <TooltipTrigger asChild>
+    //             <Badge variant="outline" className="text-xs flex items-center gap-1 px-1.5 py-0.5 text-primary border-primary/50 cursor-default">
+    //               <FileText className="h-3 w-3" />
+    //               <span>{sourcesFull}</span>
+    //             </Badge>
+    //           </TooltipTrigger>
+    //           <TooltipContent>
+    //             <p>{sourcesFull} full source{sourcesFull !== 1 ? 's' : ''}</p>
+    //           </TooltipContent>
+    //         </Tooltip>
+    //       )}
+    //     </div>
 
-        {notesCount > 0 && (
-          <>
-            {(sourcesInsights > 0 || sourcesFull > 0) && (
-              <span className="text-muted-foreground">•</span>
-            )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge variant="outline" className="text-xs flex items-center gap-1 px-1.5 py-0.5 text-primary border-primary/50 cursor-default">
-                  <StickyNote className="h-3 w-3" />
-                  <span>{notesCount}</span>
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{notesCount} full note{notesCount !== 1 ? 's' : ''}</p>
-              </TooltipContent>
-            </Tooltip>
-          </>
-        )}
-      </div>
+    //     {notesCount > 0 && (
+    //       <>
+    //         {(sourcesInsights > 0 || sourcesFull > 0) && (
+    //           <span className="text-muted-foreground">•</span>
+    //         )}
+    //         <Tooltip>
+    //           <TooltipTrigger asChild>
+    //             <Badge variant="outline" className="text-xs flex items-center gap-1 px-1.5 py-0.5 text-primary border-primary/50 cursor-default">
+    //               <StickyNote className="h-3 w-3" />
+    //               <span>{notesCount}</span>
+    //             </Badge>
+    //           </TooltipTrigger>
+    //           <TooltipContent>
+    //             <p>{notesCount} full note{notesCount !== 1 ? 's' : ''}</p>
+    //           </TooltipContent>
+    //         </Tooltip>
+    //       </>
+    //     )}
+    //   </div>
 
-      {(tokenCount !== undefined || charCount !== undefined) && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {tokenCount !== undefined && tokenCount > 0 && (
-            <span>{formatNumber(tokenCount)} tokens</span>
-          )}
-          {tokenCount !== undefined && charCount !== undefined && tokenCount > 0 && charCount > 0 && (
-            <span>/</span>
-          )}
-          {charCount !== undefined && charCount > 0 && (
-            <span>{formatNumber(charCount)} chars</span>
-          )}
-        </div>
-      )}
-    </div>
+    //   {(tokenCount !== undefined || charCount !== undefined) && (
+    //     <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    //       {tokenCount !== undefined && tokenCount > 0 && (
+    //         <span>{formatNumber(tokenCount)} tokens</span>
+    //       )}
+    //       {tokenCount !== undefined && charCount !== undefined && tokenCount > 0 && charCount > 0 && (
+    //         <span>/</span>
+    //       )}
+    //       {charCount !== undefined && charCount > 0 && (
+    //         <span>{formatNumber(charCount)} chars</span>
+    //       )}
+    //     </div>
+    //   )}
+    // </div>
   )
 }
