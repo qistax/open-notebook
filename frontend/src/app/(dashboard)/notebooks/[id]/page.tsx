@@ -209,7 +209,7 @@ export default function NotebookPage() {
             </div>
 
             {/* Notes Column */}
-            <div className={cn(
+            {/* <div className={cn(
               'transition-all duration-150',
               notesCollapsed ? 'w-12 flex-shrink-0' : 'flex-none basis-1/3'
             )}>
@@ -220,7 +220,7 @@ export default function NotebookPage() {
                 contextSelections={contextSelections.notes}
                 onContextModeChange={(noteId, mode) => handleContextModeChange(noteId, mode, 'note')}
               />
-            </div>
+            </div> */}
 
             {/* Chat Column - always expanded, takes remaining space */}
             <div className="transition-all duration-150 flex-1 lg:pr-6 lg:-mr-6">

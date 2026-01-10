@@ -80,6 +80,32 @@ export function ChatPanel({
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const { openModal } = useModalManager()
 
+  // Helper function to clean the messy Python string
+function cleanContent(raw: string) {
+  if (!raw) return ''
+
+  // 1. Check if the string looks like the messy format: "[{'type': 'text'..."
+  if (raw.trim().startsWith("[{'type': 'text'")) {
+    try {
+      // 2. Use Regex to grab everything between: 'text': '  AND  ', 'extras'
+      const match = raw.match(/'text': '([\s\S]*?)', 'extras'/)
+      
+      if (match && match[1]) {
+        // 3. Fix the "escaped" characters (turn \n into real new lines)
+        return match[1]
+          .replace(/\\n/g, '\n')  // Fix new lines
+          .replace(/\\'/g, "'")   // Fix single quotes
+          .replace(/\\"/g, '"')   // Fix double quotes
+      }
+    } catch (e) {
+      console.error("Error parsing message content:", e)
+    }
+  }
+  
+  // If it's not the messy format, return it as is
+  return raw
+}
+
   const handleReferenceClick = (type: string, id: string) => {
     const modalType = type === 'source_insight' ? 'insight' : type as 'source' | 'note' | 'insight'
 
@@ -197,7 +223,8 @@ export function ChatPanel({
                     >
                       {message.type === 'ai' ? (
                         <AIMessageContent
-                          content={message.content}
+                          // content={message.content}
+                          content={cleanContent(message.content)}
                           onReferenceClick={handleReferenceClick}
                         />
                       ) : (
