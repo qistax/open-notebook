@@ -130,18 +130,20 @@ export default function NotebookPage() {
           {/* Mobile: Tabbed interface - only render on mobile to avoid double-mounting */}
           {!isDesktop && (
             <>
-              <div className="lg:hidden mb-4">
-                <Tabs value={mobileActiveTab} onValueChange={(value) => setMobileActiveTab(value as 'sources' | 'notes' | 'chat')}>
-                  <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="sources" className="gap-2">
+              <div className="lg:hidden mb-4" >
+                <Tabs value={mobileActiveTab} onValueChange={(value) => setMobileActiveTab(value as 'sources' 
+                  // | 'notes' 
+                  | 'chat')}>
+                  <TabsList style={{display:'flex'}} className="grid w-full grid-cols-2">
+                    <TabsTrigger value="sources" className="gap-1">
                       <FileText className="h-4 w-4" />
                       Sources
                     </TabsTrigger>
-                    <TabsTrigger value="notes" className="gap-2">
+                    {/* <TabsTrigger value="notes" className="gap-2">
                       <StickyNote className="h-4 w-4" />
                       Notes
-                    </TabsTrigger>
-                    <TabsTrigger value="chat" className="gap-2">
+                    </TabsTrigger> */}
+                    <TabsTrigger value="chat" className="gap-3">
                       <MessageSquare className="h-4 w-4" />
                       Chat
                     </TabsTrigger>
