@@ -22,6 +22,33 @@ async def get_notebook_context(notebook_id: str, context_request: ContextRequest
         context_data: dict[str, list[dict[str, str]]] = {"note": [], "source": []}
         total_content = ""
 
+        # Always include built-in sources (e.g., tax laws) - they're available to all notebooks
+        try:
+            from open_notebook.database.repository import repo_query
+            builtin_sources = await repo_query(
+                """
+                SELECT * FROM source 
+                WHERE is_builtin = true
+                ORDER BY created ASC
+                """,
+                {}
+            )
+            
+            for source_data in builtin_sources:
+                try:
+                    source = Source(**source_data)
+                    if source.id:
+                        # Include built-in sources with insights level (to save tokens)
+                        source_context = await source.get_context(context_size="short")
+                        context_data["source"].insert(0, source_context)  # Prepend built-in sources
+                        total_content = str(source_context) + total_content
+                except Exception as e:
+                    logger.warning(f"Error processing built-in source {source_data.get('id')}: {str(e)}")
+                    continue
+        except Exception as e:
+            logger.warning(f"Error loading built-in sources: {str(e)}")
+            # Continue without built-in sources if there's an error
+
         # Process context configuration if provided
         if context_request.context_config:
             # Process sources
@@ -76,7 +103,8 @@ async def get_notebook_context(notebook_id: str, context_request: ContextRequest
                     logger.warning(f"Error processing note {note_id}: {str(e)}")
                     continue
         else:
-            # Default behavior - include all sources and notes with short context
+            # Default behavior - include all user sources and notes with short context
+            # (built-in sources already added above)
             sources = await notebook.get_sources()
             for source in sources:
                 try:

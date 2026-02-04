@@ -89,8 +89,16 @@ async def save_source(state: SourceState) -> dict:
     # No need to create them here to avoid duplicate edges
 
     if state["embed"]:
-        logger.debug("Embedding content for vector search")
-        await source.vectorize()
+        # Only vectorize if we have text to embed
+        if source.full_text and source.full_text.strip():
+            logger.debug("Embedding content for vector search")
+            try:
+                await source.vectorize()
+            except Exception as e:
+                # Log but don't fail - source is still created, embeddings can be retried
+                logger.warning(f"Failed to vectorize source {source.id}: {e}")
+        else:
+            logger.warning(f"Skipping vectorization for source {source.id}: no text content")
 
     return {"source": source}
 

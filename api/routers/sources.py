@@ -176,11 +176,15 @@ async def get_sources(
                 raise HTTPException(status_code=404, detail="Notebook not found")
 
             # Query sources for specific notebook - include command field
+            # Exclude built-in sources (they're globally available, not notebook-specific)
+            # Built-in sources never have reference edges, so they're automatically excluded
             query = f"""
-                SELECT id, asset, created, title, updated, topics, command,
-                (SELECT VALUE count() FROM source_insight WHERE source = $parent.id GROUP ALL)[0].count OR 0 AS insights_count,
-                ((SELECT VALUE id FROM source_embedding WHERE source = $parent.id LIMIT 1)) != NONE AS embedded
-                FROM (select value in from reference where out=$notebook_id)
+                SELECT 
+                    source.id, source.asset, source.created, source.title, source.updated, source.topics, source.command,
+                    (SELECT VALUE count() FROM source_insight WHERE source = source.id GROUP ALL)[0].count OR 0 AS insights_count,
+                    ((SELECT VALUE id FROM source_embedding WHERE source = source.id LIMIT 1)) != NONE AS embedded
+                FROM (select in as source from reference where out=$notebook_id fetch source)
+                WHERE source.is_builtin != true
                 {order_clause}
                 LIMIT $limit START $offset
             """
@@ -193,11 +197,13 @@ async def get_sources(
             )
         else:
             # Query all sources - include command field
+            # Exclude built-in sources from UI listings
             query = f"""
                 SELECT id, asset, created, title, updated, topics, command,
                 (SELECT VALUE count() FROM source_insight WHERE source = $parent.id GROUP ALL)[0].count OR 0 AS insights_count,
                 ((SELECT VALUE id FROM source_embedding WHERE source = $parent.id LIMIT 1)) != NONE AS embedded
                 FROM source
+                WHERE is_builtin != true
                 {order_clause}
                 LIMIT $limit START $offset
             """
@@ -791,6 +797,13 @@ async def update_source(source_id: str, source_update: SourceUpdate):
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
 
+        # Prevent modification of built-in sources
+        if source.is_builtin:
+            raise HTTPException(
+                status_code=403,
+                detail="Cannot modify built-in sources. These are system sources that are read-only."
+            )
+
         # Update only provided fields
         if source_update.title is not None:
             source.title = source_update.title
@@ -957,6 +970,13 @@ async def delete_source(source_id: str):
         source = await Source.get(source_id)
         if not source:
             raise HTTPException(status_code=404, detail="Source not found")
+
+        # Prevent deletion of built-in sources
+        if source.is_builtin:
+            raise HTTPException(
+                status_code=403,
+                detail="Cannot delete built-in sources. These are system sources that are always available."
+            )
 
         await source.delete()
 

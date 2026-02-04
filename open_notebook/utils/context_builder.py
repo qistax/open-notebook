@@ -208,6 +208,7 @@ class ContextBuilder:
     async def _add_notebook_context(self, notebook_id: str) -> None:
         """
         Add notebook content based on context configuration.
+        Automatically includes built-in sources (e.g., tax laws) for all notebooks.
         
         Args:
             notebook_id: ID of the notebook
@@ -216,6 +217,9 @@ class ContextBuilder:
             notebook = await Notebook.get(notebook_id)
             if not notebook:
                 raise NotFoundError(f"Notebook {notebook_id} not found")
+            
+            # First, add built-in sources automatically (they're always available)
+            await self._add_builtin_sources()
             
             # Process sources from context config or get all
             config_sources = self.context_config.sources
@@ -248,6 +252,46 @@ class ContextBuilder:
         except Exception as e:
             logger.error(f"Error adding notebook context for {notebook_id}: {str(e)}")
             raise
+    
+    async def _add_builtin_sources(self) -> None:
+        """
+        Add built-in sources (e.g., tax laws) to context.
+        These are automatically included for all notebooks.
+        """
+        try:
+            from open_notebook.database.repository import repo_query
+            
+            # Fetch all built-in sources
+            builtin_sources = await repo_query(
+                """
+                SELECT * FROM source 
+                WHERE is_builtin = true
+                ORDER BY created ASC
+                """,
+                {}
+            )
+            
+            if not builtin_sources:
+                logger.debug("No built-in sources found")
+                return
+            
+            # Add each built-in source with "insights" context level (to save tokens)
+            for source_data in builtin_sources:
+                try:
+                    source = Source(**source_data)
+                    if source.id:
+                        # Use insights level for built-in sources to save tokens
+                        # They're always available, so we don't need full content by default
+                        await self._add_source_context(source.id, "insights")
+                except Exception as e:
+                    logger.warning(f"Failed to add built-in source {source_data.get('id')}: {e}")
+                    continue
+            
+            logger.debug(f"Added {len(builtin_sources)} built-in sources to context")
+            
+        except Exception as e:
+            logger.warning(f"Error adding built-in sources: {str(e)}")
+            # Don't raise - built-in sources are optional, we can continue without them
     
     async def _add_note_context(
         self, 
