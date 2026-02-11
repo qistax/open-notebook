@@ -397,6 +397,33 @@ async def build_context(request: BuildContextRequest):
         context_data: dict[str, list[dict[str, str]]] = {"sources": [], "notes": []}
         total_content = ""
 
+        # Always include built-in sources (e.g., tax laws) - they're available to all notebooks
+        try:
+            from open_notebook.database.repository import repo_query
+            builtin_sources = await repo_query(
+                """
+                SELECT * FROM source 
+                WHERE is_builtin = true
+                ORDER BY created ASC
+                """,
+                {}
+            )
+            
+            for source_data in builtin_sources:
+                try:
+                    source = await Source.get(str(source_data.get("id")))
+                    if source and source.id:
+                        # Include built-in sources with insights level (to save tokens)
+                        source_context = await source.get_context(context_size="short")
+                        context_data["sources"].insert(0, source_context)  # Prepend built-in sources
+                        total_content = str(source_context) + total_content
+                except Exception as e:
+                    logger.warning(f"Error processing built-in source {source_data.get('id')}: {str(e)}")
+                    continue
+        except Exception as e:
+            logger.warning(f"Error loading built-in sources: {str(e)}")
+            # Continue without built-in sources if there's an error
+
         # Process context configuration if provided
         if request.context_config:
             # Process sources
