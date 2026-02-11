@@ -27,13 +27,18 @@ class Notebook(ObjectModel):
         return v
 
     async def get_sources(self) -> List["Source"]:
+        """
+        Get sources for this notebook, excluding built-in sources (built-in sources are globally available).
+        Built-in sources never have reference edges, so they're automatically excluded.
+        """
         try:
             srcs = await repo_query(
                 """
                 select * omit source.full_text from (
                 select in as source from reference where out=$id
                 fetch source
-            ) order by source.updated desc
+            ) where source.is_builtin != true
+            order by source.updated desc
             """,
                 {"id": ensure_record_id(self.id)},
             )
@@ -149,6 +154,7 @@ class Source(ObjectModel):
     title: Optional[str] = None
     topics: Optional[List[str]] = Field(default_factory=list)
     full_text: Optional[str] = None
+    is_builtin: Optional[bool] = Field(default=False, description="Whether this is a built-in source (e.g., tax laws)")
     command: Optional[Union[str, RecordID]] = Field(
         default=None, description="Link to surreal-commands processing job"
     )

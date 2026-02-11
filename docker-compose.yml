@@ -5,8 +5,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ../surreal_data:/mydata
-
+      - ./surreal_data:/mydata
   open_notebook:
     image: lfnovo/open_notebook:v1-latest
     pull_policy: always
@@ -18,7 +17,6 @@ services:
       # OPENAI_API_KEY=sk-...  # Your OpenAI key
       # - ANTHROPIC_API_KEY=sk-ant-...  # Or Anthropic
       - GOOGLE_API_KEY=AIzaSyBYAJvqByv7opfNuZ9BHKAIsdQmHCZyxz0
-
       # Database
       - SURREAL_URL=ws://surrealdb:8000/rpc
       - SURREAL_USER=root
@@ -26,7 +24,7 @@ services:
       - SURREAL_NAMESPACE=open_notebook
       - SURREAL_DATABASE=open_notebook
     volumes:
-      - ../notebook_data:/app/data
+      - ./notebook_data:/app/data
     depends_on:
       - surrealdb
     restart: always
