@@ -6,7 +6,6 @@ services:
       - "8000:8000"
     volumes:
       - ./surreal_data:/mydata
-
   open_notebook:
     image: lfnovo/open_notebook:v1-latest
     pull_policy: always
@@ -17,8 +16,7 @@ services:
       # AI Provider (choose ONE)
       # OPENAI_API_KEY=sk-...  # Your OpenAI key
       # - ANTHROPIC_API_KEY=sk-ant-...  # Or Anthropic
-      - GOOGLE_API_KEY=AIzaSyBN8sLfo6LnvA6n3BZ8NIsl1fXDTNSWNdk # Or Google
-
+      - GOOGLE_API_KEY=AIzaSyBYAJvqByv7opfNuZ9BHKAIsdQmHCZyxz0
       # Database
       - SURREAL_URL=ws://surrealdb:8000/rpc
       - SURREAL_USER=root

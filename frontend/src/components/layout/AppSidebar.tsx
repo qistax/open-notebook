@@ -16,6 +16,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,7 +78,7 @@ type CreateTarget = 'source' | 'notebook' | 'podcast'
 export function AppSidebar() {
   const pathname = usePathname()
   const { logout } = useAuth()
-  const { isCollapsed, toggleCollapse } = useSidebarStore()
+  const { isCollapsed, toggleCollapse, isExpertMode, toggleExpertMode } = useSidebarStore()
   const { openSourceDialog, openNotebookDialog, openPodcastDialog } = useCreateDialogs()
 
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
@@ -99,18 +101,29 @@ export function AppSidebar() {
     }
   }
 
+  const filteredNavigation = navigation.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => {
+      // Hide these items if not in expert mode
+      if (['Models', 'Transformations', 'Advanced'].includes(item.name)) {
+        return isExpertMode
+      }
+      return true
+    }),
+  })).filter((section) => section.items.length > 0)
+
   return (
     <TooltipProvider delayDuration={0}>
       <div
         className={cn(
-          'app-sidebar flex h-full flex-col bg-sidebar border-sidebar-border border-r transition-all duration-300',
-          isCollapsed ? 'w-16' : 'w-64'
+          'app-sidebar flex h-[calc(100vh-2rem)] flex-col bg-sidebar border-sidebar-border border-r transition-all duration-300 m-4 rounded-3xl shadow-2xl backdrop-blur-xl bg-sidebar/80 relative z-50',
+          isCollapsed ? 'w-20' : 'w-72'
         )}
       >
         <div
           className={cn(
-            'flex h-16 items-center group',
-            isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+            'flex h-20 items-center group',
+            isCollapsed ? 'justify-center px-2' : 'justify-between px-6'
           )}
         >
           {isCollapsed ? (
@@ -118,8 +131,8 @@ export function AppSidebar() {
               <Image
                 src="/images/logoo.png"
                 alt="Open Notebook"
-                width={32}
-                height={32}
+                width={36}
+                height={36}
                 className="transition-opacity group-hover:opacity-0"
               />
               <Button
@@ -128,7 +141,7 @@ export function AppSidebar() {
                 onClick={toggleCollapse}
                 className="absolute text-sidebar-foreground hover:bg-sidebar-accent opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <Menu className="h-4 w-4" />
+                <Menu className="h-5 w-5" />
               </Button>
             </div>
           ) : (
@@ -234,7 +247,7 @@ export function AppSidebar() {
             </DropdownMenu>
           </div>
 
-          {navigation.map((section, index) => (
+          {filteredNavigation.map((section, index) => (
             <div key={section.title}>
               {index > 0 && (
                 <Separator className="my-3" />
@@ -308,6 +321,36 @@ export function AppSidebar() {
                 Navigation, search, ask, theme
               </p>
             </div>
+          )}
+
+          {/* Expert Mode Toggle */}
+          {!isCollapsed && (
+            <div className="flex items-center gap-2 px-3 py-1.5">
+              <Checkbox
+                id="expert-mode"
+                checked={isExpertMode}
+                onCheckedChange={(checked) => toggleExpertMode()}
+              />
+              <Label htmlFor="expert-mode" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
+                Expert Mode
+              </Label>
+            </div>
+          )}
+
+          {/* Collapsed Expert Mode Toggle (Icon only or simplified) */}
+          {isCollapsed && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex justify-center py-2">
+                  <Checkbox
+                    checked={isExpertMode}
+                    onCheckedChange={() => toggleExpertMode()}
+                    className="h-4 w-4"
+                  />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right">Expert Mode: {isExpertMode ? 'On' : 'Off'}</TooltipContent>
+            </Tooltip>
           )}
 
           <div
