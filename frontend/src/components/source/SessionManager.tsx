@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { BaseChatSession } from '@/lib/types/api'
 import { useModels } from '@/lib/hooks/use-models'
+import { useSidebarStore } from '@/lib/stores/sidebar-store'
 
 interface SessionManagerProps {
   sessions: BaseChatSession[]
@@ -55,6 +56,7 @@ export function SessionManager({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
 
   const { data: models } = useModels()
+  const { isExpertMode } = useSidebarStore()
 
   // Helper to get model name from ID
   const getModelName = useMemo(() => {
@@ -162,11 +164,10 @@ export function SessionManager({
                 {sessions.map((session) => (
                   <div
                     key={session.id}
-                    className={`p-3 rounded-lg border cursor-pointer transition-colors ${
-                      currentSessionId === session.id
-                        ? 'bg-primary/10 border-primary'
-                        : 'hover:bg-muted'
-                    }`}
+                    className={`p-3 rounded-lg border cursor-pointer transition-colors ${currentSessionId === session.id
+                      ? 'bg-primary/10 border-primary'
+                      : 'hover:bg-muted'
+                      }`}
                     onClick={() => onSelectSession(session.id)}
                   >
                     {editingId === session.id ? (
@@ -218,16 +219,18 @@ export function SessionManager({
                             </Button>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Clock className="h-3 w-3" />
-                          {formatDistanceToNow(new Date(session.created), { addSuffix: true })}
-                        </div>
-                        {session.message_count != null && session.message_count > 0 && (
+                        {isExpertMode && (
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <Clock className="h-3 w-3" />
+                            {formatDistanceToNow(new Date(session.created), { addSuffix: true })}
+                          </div>
+                        )}
+                        {isExpertMode && session.message_count != null && session.message_count > 0 && (
                           <Badge variant="secondary" className="mt-2 text-xs">
                             {session.message_count} messages
                           </Badge>
                         )}
-                        {session.model_override && (
+                        {isExpertMode && session.model_override && (
                           <Badge variant="outline" className="mt-2 ml-2 text-xs">
                             {getModelName(session.model_override)}
                           </Badge>

@@ -63,6 +63,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { toast } from 'sonner'
 import { SourceInsightDialog } from '@/components/source/SourceInsightDialog'
 import { NotebookAssociations } from '@/components/source/NotebookAssociations'
+import { useSidebarStore } from '@/lib/stores/sidebar-store'
 
 interface SourceDetailContentProps {
   sourceId: string
@@ -92,6 +93,7 @@ export function SourceDetailContent({
   const [selectedInsight, setSelectedInsight] = useState<SourceInsightResponse | null>(null)
   const [insightToDelete, setInsightToDelete] = useState<string | null>(null)
   const [deletingInsight, setDeletingInsight] = useState(false)
+  const { isExpertMode } = useSidebarStore()
 
   const fetchSource = useCallback(async () => {
     try {
@@ -369,9 +371,11 @@ export function SourceDetailContent({
               placeholder="Source title"
               emptyText="Untitled Source"
             />
-            <p className="mt-1 text-sm text-muted-foreground">
-              Source ID: {source.id}
-            </p>
+            {isExpertMode && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Source ID: {source.id}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {getSourceIcon()}
@@ -410,14 +414,18 @@ export function SourceDetailContent({
                     <DropdownMenuSeparator />
                   </>
                 )}
-                <DropdownMenuItem
-                  onClick={handleEmbedContent}
-                  disabled={isEmbedding || source.embedded}
-                >
-                  <Database className="mr-2 h-4 w-4" />
-                  {isEmbedding ? 'Embedding...' : source.embedded ? 'Already Embedded' : 'Embed Content'}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                {isExpertMode && (
+                  <>
+                    <DropdownMenuItem
+                      onClick={handleEmbedContent}
+                      disabled={isEmbedding || source.embedded}
+                    >
+                      <Database className="mr-2 h-4 w-4" />
+                      {isEmbedding ? 'Embedding...' : source.embedded ? 'Already Embedded' : 'Embed Content'}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem
                   className="text-destructive"
                   onClick={handleDelete}
@@ -639,16 +647,18 @@ export function SourceDetailContent({
                     </AlertTitle>
                     <AlertDescription>
                       This content hasn&apos;t been embedded for vector search. Embedding enables advanced search capabilities and better content discovery.
-                      <div className="mt-3">
-                        <Button
-                          onClick={handleEmbedContent}
-                          disabled={isEmbedding}
-                          size="sm"
-                        >
-                          <Database className="mr-2 h-4 w-4" />
-                          {isEmbedding ? 'Embedding...' : 'Embed Content'}
-                        </Button>
-                      </div>
+                      {isExpertMode && (
+                        <div className="mt-3">
+                          <Button
+                            onClick={handleEmbedContent}
+                            disabled={isEmbedding}
+                            size="sm"
+                          >
+                            <Database className="mr-2 h-4 w-4" />
+                            {isEmbedding ? 'Embedding...' : 'Embed Content'}
+                          </Button>
+                        </div>
+                      )}
                     </AlertDescription>
                   </Alert>
                 )}
@@ -714,7 +724,7 @@ export function SourceDetailContent({
                     </div>
                   )}
 
-                  {source.topics && source.topics.length > 0 && (
+                  {source.topics && source.topics.length > 0 && isExpertMode && (
                     <div>
                       <h3 className="mb-2 text-sm font-semibold">Topics</h3>
                       <div className="flex flex-wrap gap-2">
@@ -732,12 +742,14 @@ export function SourceDetailContent({
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold">Metadata</h3>
-                    <div className="flex items-center gap-2">
-                      <Database className="h-3.5 w-3.5 text-muted-foreground" />
-                      <Badge variant={source.embedded ? "default" : "secondary"} className="text-xs">
-                        {source.embedded ? "Embedded" : "Not Embedded"}
-                      </Badge>
-                    </div>
+                    {isExpertMode && (
+                      <div className="flex items-center gap-2">
+                        <Database className="h-3.5 w-3.5 text-muted-foreground" />
+                        <Badge variant={source.embedded ? "default" : "secondary"} className="text-xs">
+                          {source.embedded ? "Embedded" : "Not Embedded"}
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
@@ -745,18 +757,22 @@ export function SourceDetailContent({
                       <p className="text-sm">
                         {formatDistanceToNow(new Date(source.created), { addSuffix: true })}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(source.created).toLocaleString()}
-                      </p>
+                      {isExpertMode && (
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(source.created).toLocaleString()}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <p className="text-xs font-medium text-muted-foreground">Updated</p>
                       <p className="text-sm">
                         {formatDistanceToNow(new Date(source.updated), { addSuffix: true })}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(source.updated).toLocaleString()}
-                      </p>
+                      {isExpertMode && (
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(source.updated).toLocaleString()}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

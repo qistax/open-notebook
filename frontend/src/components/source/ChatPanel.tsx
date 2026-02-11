@@ -21,6 +21,7 @@ import { SessionManager } from '@/components/source/SessionManager'
 import { MessageActions } from '@/components/source/MessageActions'
 import { convertReferencesToCompactMarkdown, createCompactReferenceLinkComponent } from '@/lib/utils/source-references'
 import { useModalManager } from '@/lib/hooks/use-modal-manager'
+import { useSidebarStore } from '@/lib/stores/sidebar-store'
 import { toast } from 'sonner'
 
 interface NotebookContextStats {
@@ -79,32 +80,33 @@ export function ChatPanel({
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const { openModal } = useModalManager()
+  const { isExpertMode } = useSidebarStore()
 
   // Helper function to clean the messy Python string
-function cleanContent(raw: string) {
-  if (!raw) return ''
+  function cleanContent(raw: string) {
+    if (!raw) return ''
 
-  // 1. Check if the string looks like the messy format: "[{'type': 'text'..."
-  if (raw.trim().startsWith("[{'type': 'text'")) {
-    try {
-      // 2. Use Regex to grab everything between: 'text': '  AND  ', 'extras'
-      const match = raw.match(/'text': '([\s\S]*?)', 'extras'/)
-      
-      if (match && match[1]) {
-        // 3. Fix the "escaped" characters (turn \n into real new lines)
-        return match[1]
-          .replace(/\\n/g, '\n')  // Fix new lines
-          .replace(/\\'/g, "'")   // Fix single quotes
-          .replace(/\\"/g, '"')   // Fix double quotes
+    // 1. Check if the string looks like the messy format: "[{'type': 'text'..."
+    if (raw.trim().startsWith("[{'type': 'text'")) {
+      try {
+        // 2. Use Regex to grab everything between: 'text': '  AND  ', 'extras'
+        const match = raw.match(/'text': '([\s\S]*?)', 'extras'/)
+
+        if (match && match[1]) {
+          // 3. Fix the "escaped" characters (turn \n into real new lines)
+          return match[1]
+            .replace(/\\n/g, '\n')  // Fix new lines
+            .replace(/\\'/g, "'")   // Fix single quotes
+            .replace(/\\"/g, '"')   // Fix double quotes
+        }
+      } catch (e) {
+        console.error("Error parsing message content:", e)
       }
-    } catch (e) {
-      console.error("Error parsing message content:", e)
     }
+
+    // If it's not the messy format, return it as is
+    return raw
   }
-  
-  // If it's not the messy format, return it as is
-  return raw
-}
 
   const handleReferenceClick = (type: string, id: string) => {
     const modalType = type === 'source_insight' ? 'insight' : type as 'source' | 'note' | 'insight'
@@ -149,198 +151,196 @@ function cleanContent(raw: string) {
 
   return (
     <>
-    <Card className="flex flex-col h-full flex-1 overflow-hidden">
-      <CardHeader className="pb-3 flex-shrink-0">
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Bot className="h-5 w-5" />
-            {title}
-          </CardTitle>
-          {onSelectSession && onCreateSession && onDeleteSession && (
-            <Dialog open={sessionManagerOpen} onOpenChange={setSessionManagerOpen}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-2"
-                onClick={() => setSessionManagerOpen(true)}
-                disabled={loadingSessions}
-              >
-                <Clock className="h-4 w-4" />
-                <span className="text-xs">Sessions</span>
-              </Button>
-              <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden">
-                <DialogTitle className="sr-only">Chat Sessions</DialogTitle>
-                <SessionManager
-                  sessions={sessions}
-                  currentSessionId={currentSessionId ?? null}
-                  onCreateSession={(title) => onCreateSession?.(title)}
-                  onSelectSession={(sessionId) => {
-                    onSelectSession(sessionId)
-                    setSessionManagerOpen(false)
-                  }}
-                  onUpdateSession={(sessionId, title) => onUpdateSession?.(sessionId, title)}
-                  onDeleteSession={(sessionId) => onDeleteSession?.(sessionId)}
-                  loadingSessions={loadingSessions}
-                />
-              </DialogContent>
-            </Dialog>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="flex-1 flex flex-col min-h-0 p-0">
-        <ScrollArea className="flex-1 min-h-0 px-4" ref={scrollAreaRef}>
-          <div className="space-y-4 py-4">
-            {messages.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">
-                <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-sm">
-                  Start a conversation about this {contextType}
-                </p>
-                <p className="text-xs mt-2">Ask questions to understand the content better</p>
-              </div>
-            ) : (
-              messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex gap-3 ${
-                    message.type === 'human' ? 'justify-end' : 'justify-start'
-                  }`}
+      <Card className="flex flex-col h-full flex-1 overflow-hidden">
+        <CardHeader className="pb-3 flex-shrink-0">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Bot className="h-5 w-5" />
+              {title}
+            </CardTitle>
+            {onSelectSession && onCreateSession && onDeleteSession && (
+              <Dialog open={sessionManagerOpen} onOpenChange={setSessionManagerOpen}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => setSessionManagerOpen(true)}
+                  disabled={loadingSessions}
                 >
-                  {message.type === 'ai' && (
-                    <div className="flex-shrink-0">
-                      <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Bot className="h-4 w-4" />
+                  <Clock className="h-4 w-4" />
+                  <span className="text-xs">Sessions</span>
+                </Button>
+                <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden">
+                  <DialogTitle className="sr-only">Chat Sessions</DialogTitle>
+                  <SessionManager
+                    sessions={sessions}
+                    currentSessionId={currentSessionId ?? null}
+                    onCreateSession={(title) => onCreateSession?.(title)}
+                    onSelectSession={(sessionId) => {
+                      onSelectSession(sessionId)
+                      setSessionManagerOpen(false)
+                    }}
+                    onUpdateSession={(sessionId, title) => onUpdateSession?.(sessionId, title)}
+                    onDeleteSession={(sessionId) => onDeleteSession?.(sessionId)}
+                    loadingSessions={loadingSessions}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="flex-1 flex flex-col min-h-0 p-0">
+          <ScrollArea className="flex-1 min-h-0 px-4" ref={scrollAreaRef}>
+            <div className="space-y-4 py-4">
+              {messages.length === 0 ? (
+                <div className="text-center text-muted-foreground py-8">
+                  <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-sm">
+                    Start a conversation about this {contextType}
+                  </p>
+                  <p className="text-xs mt-2">Ask questions to understand the content better</p>
+                </div>
+              ) : (
+                messages.map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex gap-3 ${message.type === 'human' ? 'justify-end' : 'justify-start'
+                      }`}
+                  >
+                    {message.type === 'ai' && (
+                      <div className="flex-shrink-0">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Bot className="h-4 w-4" />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  <div className="flex flex-col gap-2 max-w-[80%]">
-                    <div
-                      className={`rounded-lg px-4 py-2 ${
-                        message.type === 'human'
+                    )}
+                    <div className="flex flex-col gap-2 max-w-[80%]">
+                      <div
+                        className={`rounded-lg px-4 py-2 ${message.type === 'human'
                           ? 'bg-primary text-primary-foreground'
                           : 'bg-muted'
-                      }`}
-                    >
-                      {message.type === 'ai' ? (
-                        <AIMessageContent
-                          // content={message.content}
-                          content={cleanContent(message.content)}
-                          onReferenceClick={handleReferenceClick}
+                          }`}
+                      >
+                        {message.type === 'ai' ? (
+                          <AIMessageContent
+                            // content={message.content}
+                            content={cleanContent(message.content)}
+                            onReferenceClick={handleReferenceClick}
+                          />
+                        ) : (
+                          <p className="text-sm break-words overflow-wrap-anywhere">{message.content}</p>
+                        )}
+                      </div>
+                      {message.type === 'ai' && (
+                        <MessageActions
+                          content={message.content}
+                          notebookId={notebookId}
                         />
-                      ) : (
-                        <p className="text-sm break-words overflow-wrap-anywhere">{message.content}</p>
                       )}
                     </div>
-                    {message.type === 'ai' && (
-                      <MessageActions
-                        content={message.content}
-                        notebookId={notebookId}
-                      />
+                    {message.type === 'human' && (
+                      <div className="flex-shrink-0">
+                        <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+                          <User className="h-4 w-4 text-primary-foreground" />
+                        </div>
+                      </div>
                     )}
                   </div>
-                  {message.type === 'human' && (
-                    <div className="flex-shrink-0">
-                      <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                        <User className="h-4 w-4 text-primary-foreground" />
-                      </div>
+                ))
+              )}
+              {isStreaming && (
+                <div className="flex gap-3 justify-start">
+                  <div className="flex-shrink-0">
+                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Bot className="h-4 w-4" />
                     </div>
-                  )}
-                </div>
-              ))
-            )}
-            {isStreaming && (
-              <div className="flex gap-3 justify-start">
-                <div className="flex-shrink-0">
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Bot className="h-4 w-4" />
+                  </div>
+                  <div className="rounded-lg px-4 py-2 bg-muted">
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   </div>
                 </div>
-                <div className="rounded-lg px-4 py-2 bg-muted">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-        </ScrollArea>
-
-        {/* Context Indicators */}
-        {contextIndicators && (
-          <div className="border-t px-4 py-2">
-            <div className="flex flex-wrap gap-2 text-xs">
-              {contextIndicators.sources?.length > 0 && (
-                <Badge variant="outline" className="gap-1">
-                  <FileText className="h-3 w-3" />
-                  {contextIndicators.sources.length} source{contextIndicators.sources.length > 1 ? 's' : ''}
-                </Badge>
               )}
-              {contextIndicators.insights?.length > 0 && (
-                <Badge variant="outline" className="gap-1">
-                  <Lightbulb className="h-3 w-3" />
-                  {contextIndicators.insights.length} insight{contextIndicators.insights.length > 1 ? 's' : ''}
-                </Badge>
-              )}
-              {contextIndicators.notes?.length > 0 && (
-                <Badge variant="outline" className="gap-1">
-                  <StickyNote className="h-3 w-3" />
-                  {contextIndicators.notes.length} note{contextIndicators.notes.length > 1 ? 's' : ''}
-                </Badge>
-              )}
+              <div ref={messagesEndRef} />
             </div>
-          </div>
-        )}
+          </ScrollArea>
 
-        {/* Notebook Context Indicator */}
-        {notebookContextStats && (
-          <ContextIndicator
-            sourcesInsights={notebookContextStats.sourcesInsights}
-            sourcesFull={notebookContextStats.sourcesFull}
-            notesCount={notebookContextStats.notesCount}
-            tokenCount={notebookContextStats.tokenCount}
-            charCount={notebookContextStats.charCount}
-          />
-        )}
-
-        {/* Input Area */}
-        <div className="flex-shrink-0 p-4 space-y-3 border-t">
-          {/* Model selector */}
-          {onModelChange && (
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Model</span>
-              <ModelSelector
-                currentModel={modelOverride}
-                onModelChange={onModelChange}
-                disabled={isStreaming}
-              />
+          {/* Context Indicators */}
+          {contextIndicators && (
+            <div className="border-t px-4 py-2">
+              <div className="flex flex-wrap gap-2 text-xs">
+                {contextIndicators.sources?.length > 0 && (
+                  <Badge variant="outline" className="gap-1">
+                    <FileText className="h-3 w-3" />
+                    {contextIndicators.sources.length} source{contextIndicators.sources.length > 1 ? 's' : ''}
+                  </Badge>
+                )}
+                {contextIndicators.insights?.length > 0 && (
+                  <Badge variant="outline" className="gap-1">
+                    <Lightbulb className="h-3 w-3" />
+                    {contextIndicators.insights.length} insight{contextIndicators.insights.length > 1 ? 's' : ''}
+                  </Badge>
+                )}
+                {contextIndicators.notes?.length > 0 && (
+                  <Badge variant="outline" className="gap-1">
+                    <StickyNote className="h-3 w-3" />
+                    {contextIndicators.notes.length} note{contextIndicators.notes.length > 1 ? 's' : ''}
+                  </Badge>
+                )}
+              </div>
             </div>
           )}
 
-          <div className="flex gap-2 items-end">
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={`Ask a question about this ${contextType}... (${keyHint} to send)`}
-              disabled={isStreaming}
-              className="flex-1 min-h-[40px] max-h-[100px] resize-none py-2 px-3"
-              rows={1}
+          {/* Notebook Context Indicator */}
+          {notebookContextStats && (
+            <ContextIndicator
+              sourcesInsights={notebookContextStats.sourcesInsights}
+              sourcesFull={notebookContextStats.sourcesFull}
+              notesCount={notebookContextStats.notesCount}
+              tokenCount={notebookContextStats.tokenCount}
+              charCount={notebookContextStats.charCount}
             />
-            <Button
-              onClick={handleSend}
-              disabled={!input.trim() || isStreaming}
-              size="icon"
-              className="h-[40px] w-[40px] flex-shrink-0"
-            >
-              {isStreaming ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-            </Button>
+          )}
+
+          {/* Input Area */}
+          <div className="flex-shrink-0 p-4 space-y-3 border-t">
+            {/* Model selector */}
+            {onModelChange && isExpertMode && (
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Model</span>
+                <ModelSelector
+                  currentModel={modelOverride}
+                  onModelChange={onModelChange}
+                  disabled={isStreaming}
+                />
+              </div>
+            )}
+
+            <div className="flex gap-2 items-end">
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={`Ask a question about this ${contextType}... (${keyHint} to send)`}
+                disabled={isStreaming}
+                className="flex-1 min-h-[40px] max-h-[100px] resize-none py-2 px-3"
+                rows={1}
+              />
+              <Button
+                onClick={handleSend}
+                disabled={!input.trim() || isStreaming}
+                size="icon"
+                className="h-[40px] w-[40px] flex-shrink-0"
+              >
+                {isStreaming ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
 
     </>
   )
@@ -361,9 +361,9 @@ function AIMessageContent({
   const LinkComponent = createCompactReferenceLinkComponent(onReferenceClick)
 
   return (
-    <div 
-    dir="auto"
-    className="prose prose-sm prose-neutral text-start dark:prose-invert max-w-none break-words prose-headings:font-semibold prose-a:text-blue-600 prose-a:break-all prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-p:mb-4 prose-p:leading-7 prose-li:mb-2">
+    <div
+      dir="auto"
+      className="prose prose-sm prose-neutral text-start dark:prose-invert max-w-none break-words prose-headings:font-semibold prose-a:text-blue-600 prose-a:break-all prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-p:mb-4 prose-p:leading-7 prose-li:mb-2">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
